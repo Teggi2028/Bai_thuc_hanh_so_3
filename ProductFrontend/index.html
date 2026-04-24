@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Manager — ASP.NET Core + Axios Demo</title>
+    <meta name="description" content="Demo ứng dụng quản lý sản phẩm sử dụng ASP.NET Core Web API và Axios">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- HEADER -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon">⚡</div>
+                <div>
+                    <h1 class="brand-title">Product Manager</h1>
+                    <p class="brand-sub">ASP.NET Core Web API + EF Core + Axios</p>
+                </div>
+            </div>
+            <div id="api-status" class="api-status checking">
+                <span class="status-dot"></span>
+                <span class="status-text">Đang kết nối API...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+        <!-- THÊM SẢN PHẨM (POST) -->
+        <section class="card form-card">
+            <div class="card-header">
+                <span class="method-badge post">POST</span>
+                <h2 class="card-title">Thêm sản phẩm mới</h2>
+                <code class="endpoint">/api/products</code>
+            </div>
+            <form id="create-form" class="product-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="new-name">Tên sản phẩm <span class="required">*</span></label>
+                        <input id="new-name" type="text" placeholder="VD: Samsung Galaxy S24" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-price">Giá (VNĐ) <span class="required">*</span></label>
+                        <input id="new-price" type="number" placeholder="VD: 25000000" min="1" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="new-description">Mô tả</label>
+                        <input id="new-description" type="text" placeholder="Mô tả ngắn về sản phẩm">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-quantity">Số lượng</label>
+                        <input id="new-quantity" type="number" placeholder="VD: 100" min="0" value="0">
+                    </div>
+                </div>
+                <button type="submit" id="btn-create" class="btn btn-primary">
+                    <span class="btn-icon">＋</span> Thêm sản phẩm
+                </button>
+            </form>
+        </section>
+
+        <!-- DANH SÁCH SẢN PHẨM (GET) -->
+        <section class="card list-card">
+            <div class="card-header">
+                <span class="method-badge get">GET</span>
+                <h2 class="card-title">Danh sách sản phẩm</h2>
+                <code class="endpoint">/api/products</code>
+                <button id="btn-refresh" class="btn btn-ghost btn-sm" onclick="loadProducts()">
+                    ↻ Làm mới
+                </button>
+            </div>
+
+            <!-- Search + Filter -->
+            <div class="toolbar">
+                <div class="search-wrap">
+                    <span class="search-icon">🔍</span>
+                    <input id="search-input" type="text" placeholder="Tìm theo tên sản phẩm..." oninput="filterProducts()">
+                </div>
+                <div class="count-badge" id="product-count">0 sản phẩm</div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-wrap">
+                <table class="product-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tên sản phẩm</th>
+                            <th>Mô tả</th>
+                            <th>Giá</th>
+                            <th>Tồn kho</th>
+                            <th>Ngày tạo</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-tbody">
+                        <tr class="loading-row">
+                            <td colspan="7">
+                                <div class="loader"></div>
+                                <p>Đang tải dữ liệu...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: CẬP NHẬT SẢN PHẨM (PUT) -->
+    <div id="edit-modal" class="modal-overlay" style="display:none" onclick="closeModal(event)">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <span class="method-badge put">PUT</span>
+                    <h3>Cập nhật sản phẩm</h3>
+                </div>
+                <button class="btn-close" onclick="closeEditModal()">✕</button>
+            </div>
+            <form id="edit-form" class="product-form">
+                <input type="hidden" id="edit-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-name">Tên sản phẩm <span class="required">*</span></label>
+                        <input id="edit-name" type="text" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-price">Giá (VNĐ) <span class="required">*</span></label>
+                        <input id="edit-price" type="number" min="1" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-description">Mô tả</label>
+                        <input id="edit-description" type="text">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-quantity">Số lượng</label>
+                        <input id="edit-quantity" type="number" min="0">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeEditModal()">Hủy</button>
+                    <button type="submit" class="btn btn-warning">
+                        ✎ Lưu thay đổi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="toast" style="display:none"></div>
+
+    <!-- Axios CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
